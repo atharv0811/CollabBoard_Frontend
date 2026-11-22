@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { resolveBindings } from "../canvas/bindings.ts";
 import type { CanvasElement, Point } from "../canvas/elements.ts";
 import { elementBounds, unionBounds } from "../canvas/hitTest.ts";
+import { keepUploadedObjectKey, withoutUploadingImages } from "../canvas/images.ts";
 import {
   canvasCenter,
   DEFAULT_VIEWPORT,
@@ -37,6 +38,8 @@ export interface WorkspaceActions {
   updateElements: (updated: readonly CanvasElement[]) => void;
   deleteElements: (ids: readonly string[]) => void;
   deleteSelected: () => number;
+  completeImageUpload: (elementId: string, objectKey: string) => boolean;
+  discardElement: (elementId: string) => void;
   undo: () => boolean;
   redo: () => boolean;
   setSelection: (ids: readonly string[]) => void;
@@ -102,13 +105,41 @@ export const createWorkspaceStore = () =>
       return true;
     };
 
+    const rewriteElementEverywhere = (
+      elementId: string,
+      rewrite: (element: CanvasElement) => CanvasElement | null,
+    ): boolean => {
+      const rewriteList = (list: CanvasElement[]) => {
+        if (!list.some((element) => element.id === elementId)) return list;
+        return list.flatMap((element) => {
+          if (element.id !== elementId) return [element];
+          const rewritten = rewrite(element);
+          return rewritten ? [rewritten] : [];
+        });
+      };
+
+      const { elements, history, selectedIds } = get();
+      const nextElements = rewriteList(elements);
+      const past = history.past.map(rewriteList);
+      const future = history.future.map(rewriteList);
+      const found =
+        nextElements !== elements ||
+        past.some((list, index) => list !== history.past[index]) ||
+        future.some((list, index) => list !== history.future[index]);
+      if (!found) return false;
+
+      const resolved = nextElements === elements ? elements : resolveBindings(nextElements);
+      set({ elements: resolved, history: { past, future }, selectedIds: pruneSelection(selectedIds, resolved) });
+      return true;
+    };
+
     return {
       ...initialWorkspaceState,
 
       loadDocument: (boardId, document) =>
         set({
           boardId,
-          elements: document.elements,
+          elements: withoutUploadingImages(document.elements),
           viewport: document.viewport,
           history: emptyHistory(),
           selectedIds: [],
@@ -126,8 +157,10 @@ export const createWorkspaceStore = () =>
         const byId = new Map(updated.map((element) => [element.id, element]));
         let changed = false;
         const next = get().elements.map((element) => {
-          const replacement = byId.get(element.id);
-          if (!replacement || deepEqual(replacement, element)) return element;
+          const updated = byId.get(element.id);
+          if (!updated) return element;
+          const replacement = keepUploadedObjectKey(updated, element);
+          if (deepEqual(replacement, element)) return element;
           changed = true;
           return replacement;
         });
@@ -149,6 +182,15 @@ export const createWorkspaceStore = () =>
         deleteElements(selectedIds);
         set({ selectedIds: [] });
         return count;
+      },
+
+      completeImageUpload: (elementId, objectKey) =>
+        rewriteElementEverywhere(elementId, (element) =>
+          element.type === "image" ? { ...element, objectKey } : element,
+        ),
+
+      discardElement: (elementId) => {
+        rewriteElementEverywhere(elementId, () => null);
       },
 
       setSelection: (ids) => {

@@ -2,6 +2,7 @@ import { memo } from "react";
 import type { CanvasElement } from "../canvas/elements";
 import { arrowheadPoints, diamondVertices, freehandPathData, toSvgPoints } from "../canvas/geometry";
 import { TEXT_FONT_FAMILY, TEXT_LINE_HEIGHT, textLines } from "../canvas/text";
+import { CanvasImage } from "./CanvasImage";
 
 interface CanvasElementViewProps {
   element: CanvasElement;
@@ -97,16 +98,6 @@ export const CanvasElementView = memo(function CanvasElementView({
     }
 
     case "image":
-      return (
-        <image
-          {...identity}
-          href={element.src}
-          x={element.x}
-          y={element.y}
-          width={element.width}
-          height={element.height}
-          preserveAspectRatio="none"
-        />
-      );
+      return <CanvasImage element={element} faded={faded} />;
   }
 });

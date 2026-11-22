@@ -20,7 +20,7 @@ const image: ImageElement = {
   y: 100,
   width: 200,
   height: 100,
-  src: "data:image/png;base64,",
+  objectKey: "boards/img.png",
 };
 
 describe("text elements", () => {
@@ -71,7 +71,7 @@ describe("image elements", () => {
   test("resize maps the box", () => {
     const resized = mapElement(image, resizeMap(elementBounds(image), "se", 100, 50));
     assert.deepEqual([resized.x, resized.y, resized.width, resized.height], [100, 100, 300, 150]);
-    assert.equal(resized.src, image.src);
+    assert.equal(resized.objectKey, image.objectKey);
   });
 });
 

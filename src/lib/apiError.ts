@@ -15,3 +15,12 @@ export function getApiErrorMessage(error: unknown, fallback = "Something went wr
   }
   return fallback;
 }
+
+export function isNotFoundError(error: unknown) {
+  return axios.isAxiosError(error) && error.response?.status === 404;
+}
+
+export function isClientError(error: unknown) {
+  const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+  return status !== undefined && status >= 400 && status < 500;
+}

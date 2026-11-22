@@ -86,8 +86,8 @@ export interface ImageElement extends ElementBase {
   y: number;
   width: number;
   height: number;
-  /** Data URL of the image file. */
-  src: string;
+  /** Storage key of the uploaded file; empty while the upload is still in progress. */
+  objectKey: string;
 }
 
 export type CanvasElement =
