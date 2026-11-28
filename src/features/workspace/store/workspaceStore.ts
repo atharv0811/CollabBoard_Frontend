@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { resolveBindings } from "../canvas/bindings.ts";
 import type { CanvasElement, Point } from "../canvas/elements.ts";
 import { elementBounds, unionBounds } from "../canvas/hitTest.ts";
-import { keepUploadedObjectKey, withoutUploadingImages } from "../canvas/images.ts";
+import { isUploadingImage, keepUploadedObjectKey, withoutUploadingImages } from "../canvas/images.ts";
 import {
   canvasCenter,
   DEFAULT_VIEWPORT,
@@ -21,8 +21,15 @@ export interface LoadedDocument {
   viewport: Viewport;
 }
 
+export interface RemoteChanges {
+  created: readonly CanvasElement[];
+  updated: readonly CanvasElement[];
+  deletedIds: readonly string[];
+}
+
 export interface WorkspaceState {
   boardId: string | null;
+  readOnly: boolean;
   elements: CanvasElement[];
   history: History<CanvasElement[]>;
   selectedIds: string[];
@@ -33,6 +40,9 @@ export interface WorkspaceState {
 
 export interface WorkspaceActions {
   loadDocument: (boardId: string, document: LoadedDocument) => void;
+  setReadOnly: (readOnly: boolean) => void;
+  applyRemoteChanges: (changes: RemoteChanges) => void;
+  replaceElements: (elements: readonly CanvasElement[]) => void;
   addElement: (element: CanvasElement) => void;
   finishDrawing: (element: CanvasElement) => void;
   updateElements: (updated: readonly CanvasElement[]) => void;
@@ -71,8 +81,42 @@ const pruneSelection = (selectedIds: string[], elements: readonly CanvasElement[
   return kept.length === selectedIds.length ? selectedIds : kept;
 };
 
+const rebaseList = (list: CanvasElement[], changes: RemoteChanges, addUpdatedWhenMissing: boolean) => {
+  const deleted = new Set(changes.deletedIds);
+  const incoming = new Map<string, CanvasElement>();
+  for (const element of changes.updated) incoming.set(element.id, element);
+  for (const element of changes.created) incoming.set(element.id, element);
+  const placed = new Set<string>();
+  let touched = false;
+
+  const next = list.flatMap((element) => {
+    if (deleted.has(element.id)) {
+      touched = true;
+      return [];
+    }
+    const replacement = incoming.get(element.id);
+    if (!replacement) return [element];
+    placed.add(element.id);
+    if (deepEqual(replacement, element)) return [element];
+    touched = true;
+    return [replacement];
+  });
+
+  const additions = [...changes.created, ...(addUpdatedWhenMissing ? changes.updated : [])].filter(
+    (element) => !placed.has(element.id) && !deleted.has(element.id),
+  );
+  const unique = [...new Map(additions.map((element) => [element.id, element])).values()];
+  if (unique.length > 0) {
+    touched = true;
+    next.push(...unique);
+  }
+
+  return touched ? next : list;
+};
+
 export const initialWorkspaceState: WorkspaceState = {
   boardId: null,
+  readOnly: false,
   elements: [],
   history: emptyHistory(),
   selectedIds: [],
@@ -84,6 +128,7 @@ export const initialWorkspaceState: WorkspaceState = {
 export const createWorkspaceStore = () =>
   create<WorkspaceStore>()((set, get) => {
     const commit = (edited: CanvasElement[]) => {
+      if (get().readOnly) return;
       // Connectors attached to shapes that moved, resized or were deleted follow along in the same step.
       const next = resolveBindings(edited);
       const { elements, history, selectedIds } = get();
@@ -96,7 +141,7 @@ export const createWorkspaceStore = () =>
     };
 
     const travel = (step: { history: History<CanvasElement[]>; value: CanvasElement[] } | null) => {
-      if (!step) return false;
+      if (!step || get().readOnly) return false;
       set((state) => ({
         elements: step.value,
         history: step.history,
@@ -143,7 +188,35 @@ export const createWorkspaceStore = () =>
           viewport: document.viewport,
           history: emptyHistory(),
           selectedIds: [],
+          readOnly: false,
         }),
+
+      setReadOnly: (readOnly) => {
+        if (get().readOnly !== readOnly) set({ readOnly });
+      },
+
+      applyRemoteChanges: (changes) => {
+        const { elements, history, selectedIds } = get();
+        const nextElements = rebaseList(elements, changes, true);
+        const past = history.past.map((list) => rebaseList(list, changes, false));
+        const future = history.future.map((list) => rebaseList(list, changes, false));
+        const historyChanged =
+          past.some((list, index) => list !== history.past[index]) ||
+          future.some((list, index) => list !== history.future[index]);
+        if (nextElements === elements && !historyChanged) return;
+        set({
+          elements: nextElements,
+          history: historyChanged ? { past, future } : history,
+          selectedIds: pruneSelection(selectedIds, nextElements),
+        });
+      },
+
+      replaceElements: (snapshot) => {
+        const { elements, selectedIds } = get();
+        const uploading = elements.filter(isUploadingImage);
+        const next = [...snapshot, ...uploading];
+        set({ elements: next, history: emptyHistory(), selectedIds: pruneSelection(selectedIds, next) });
+      },
 
       addElement: (element) => commit([...get().elements, element]),
 

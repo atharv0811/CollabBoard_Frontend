@@ -14,7 +14,7 @@ interface ModalProps {
   children: ReactNode;
 }
 
-function Modal({ title, description, onClose, children }: ModalProps) {
+export function Modal({ title, description, onClose, children }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();

@@ -59,6 +59,12 @@ export function useImageInsert() {
       if (store.activeTool === "image") store.setActiveTool("selection");
     };
 
+    if (useWorkspaceStore.getState().readOnly) {
+      toast.error("You have view-only access to this board.");
+      leaveImageTool();
+      return;
+    }
+
     const fileCheck = checkImageFile(file);
     if (!fileCheck.ok) {
       toast.error(fileCheck.reason);

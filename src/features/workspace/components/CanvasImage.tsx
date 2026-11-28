@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useImageDownloadUrlQuery } from "@/features/uploads/hooks/queries/useImageDownloadUrlQuery";
 import { useImageUploadsStore } from "@/features/uploads/store/imageUploadsStore";
 import type { ImageElement } from "../canvas/elements";
+import { useWorkspaceStore } from "../store/workspaceStore";
 
 interface CanvasImageProps {
   element: ImageElement;
@@ -14,7 +15,8 @@ export function CanvasImage({ element, faded }: CanvasImageProps) {
   const localPreviewUrl = useImageUploadsStore((state) =>
     isUploading ? state.previewUrlByElementId[id] : state.previewUrlByObjectKey[objectKey],
   );
-  const downloadUrlQuery = useImageDownloadUrlQuery(localPreviewUrl ? undefined : objectKey);
+  const boardId = useWorkspaceStore((state) => state.boardId);
+  const downloadUrlQuery = useImageDownloadUrlQuery(localPreviewUrl ? undefined : objectKey, boardId);
   const imageUrl = localPreviewUrl ?? downloadUrlQuery.data?.downloadUrl;
   const [refreshedAfterFailureOf, setRefreshedAfterFailureOf] = useState<string | null>(null);
   const [brokenImageUrl, setBrokenImageUrl] = useState<string | null>(null);

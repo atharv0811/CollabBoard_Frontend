@@ -1,6 +1,7 @@
+import { ConnectionStatus } from "@/features/collaboration/components/ConnectionStatus";
 import { BoardDialogs } from "@/features/boards/components/BoardDialogs";
 import { SaveStatusIndicator } from "@/features/boards/components/SaveStatusIndicator";
-import { useBoardAutosave } from "@/features/boards/hooks/useBoardAutosave";
+import { useBoardCollaboration } from "@/features/collaboration/hooks/useBoardCollaboration";
 import { useBoardRoute } from "@/features/boards/hooks/useBoardRoute";
 import { useBoardsSync } from "@/features/boards/hooks/useBoardsSync";
 import { CanvasContextBar } from "@/features/workspace/components/CanvasContextBar";
@@ -20,7 +21,7 @@ export default function WorkspacePage() {
   useWorkspaceShortcuts();
   useBoardsSync();
   useBoardRoute();
-  useBoardAutosave();
+  useBoardCollaboration();
 
   return (
     <div className="relative h-svh w-full overflow-hidden bg-canvas text-foreground">
@@ -28,10 +29,10 @@ export default function WorkspacePage() {
 
       <WorkspaceMenu className="absolute top-(--workspace-gutter) left-(--workspace-gutter) z-(--z-panel)" />
 
-      <SaveStatusIndicator
-        floating
-        className="absolute top-(--workspace-gutter) left-[calc(var(--workspace-gutter)+3.25rem)] z-(--z-overlay) lg:hidden"
-      />
+      <div className="pointer-events-none absolute top-(--workspace-gutter) left-[calc(var(--workspace-gutter)+3.25rem)] z-(--z-overlay) flex items-center gap-2 lg:hidden">
+        <SaveStatusIndicator floating />
+        <ConnectionStatus className="pointer-events-auto h-9 surface-floating px-3" />
+      </div>
 
       <div className="absolute top-(--workspace-gutter) left-1/2 z-(--z-overlay) hidden -translate-x-1/2 flex-col items-center gap-3 lg:flex">
         <WorkspaceToolbar activeTool={activeTool} onToolChange={setActiveTool} />

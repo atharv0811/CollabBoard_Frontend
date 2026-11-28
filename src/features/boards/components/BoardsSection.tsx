@@ -93,22 +93,26 @@ export function BoardsSection() {
                   {board.name}
                 </span>
               </button>
-              <button
-                type="button"
-                aria-label={`Rename ${board.name}`}
-                onClick={() => openDialog({ kind: "rename", boardId: board.id })}
-                className={rowAction}
-              >
-                <Pencil aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
-              </button>
-              <button
-                type="button"
-                aria-label={`Delete ${board.name}`}
-                onClick={() => openDialog({ kind: "delete", boardId: board.id })}
-                className={cn(rowAction, "hover:bg-destructive/10 hover:text-destructive")}
-              >
-                <Trash aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
-              </button>
+              {(!board.role || board.role === "OWNER") && (
+                <>
+                  <button
+                    type="button"
+                    aria-label={`Rename ${board.name}`}
+                    onClick={() => openDialog({ kind: "rename", boardId: board.id })}
+                    className={rowAction}
+                  >
+                    <Pencil aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Delete ${board.name}`}
+                    onClick={() => openDialog({ kind: "delete", boardId: board.id })}
+                    className={cn(rowAction, "hover:bg-destructive/10 hover:text-destructive")}
+                  >
+                    <Trash aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
+                  </button>
+                </>
+              )}
             </li>
           );
         })}

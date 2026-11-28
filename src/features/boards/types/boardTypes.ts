@@ -41,4 +41,5 @@ export interface DeleteBoardResponse {
 export interface BoardResponse extends BoardMeta {
   document: BoardDocument;
   ownerId: string;
+  version: number;
 }

@@ -8,6 +8,9 @@ import { gridFor, viewBoxFor } from "../canvas/viewport";
 import { useCanvasInteraction } from "../hooks/useCanvasInteraction";
 import { useCanvasViewport } from "../hooks/useCanvasViewport";
 import { useImageInsert } from "../hooks/useImageInsert";
+import { RemoteCursors } from "@/features/collaboration/components/RemoteCursors";
+import { RemoteSelections } from "@/features/collaboration/components/RemoteSelections";
+import { useCursorBroadcast } from "@/features/collaboration/hooks/useCursorBroadcast";
 import { useViewportWheel } from "../hooks/useViewportWheel";
 import { useWorkspaceStore } from "../store/workspaceStore";
 import { CanvasElementView } from "./CanvasElementView";
@@ -32,6 +35,7 @@ export function CanvasSurface({ className }: CanvasSurfaceProps) {
   const { draftElement, bindTargets, preview, marquee, erasing, cursor, textEdit, updateText, commitText, handlers } =
     useCanvasInteraction(measured.ref, { onImageRequest: image.open });
   useViewportWheel(measured.ref);
+  useCursorBroadcast(measured.ref);
 
   useEffect(() => {
     setCanvasSize({ width: measured.width, height: measured.height });
@@ -105,8 +109,12 @@ export function CanvasSurface({ className }: CanvasSurfaceProps) {
           />
         ))}
 
+        <RemoteSelections elements={displayed} zoom={viewport.zoom} />
+
         <SelectionOverlay selected={selected} marquee={marquee} zoom={viewport.zoom} />
       </svg>
+
+      <RemoteCursors />
 
       {textEdit && <TextEditor edit={textEdit} onChange={updateText} onCommit={commitText} />}
       <input {...image.inputProps} aria-label="Choose an image to insert" />

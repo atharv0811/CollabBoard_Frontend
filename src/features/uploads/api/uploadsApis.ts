@@ -22,9 +22,9 @@ export const confirmImageUpload = async (payload: ConfirmImageUploadPayload) => 
   return data;
 };
 
-export const getImageDownloadUrl = async (objectKey: string) => {
+export const getImageDownloadUrl = async (objectKey: string, boardId?: string) => {
   const { data } = await api.get<ImageDownloadUrlResponse>("/uploads/images/download-url", {
-    params: { objectKey },
+    params: { objectKey, ...(boardId ? { boardId } : {}) },
   });
   return data;
 };

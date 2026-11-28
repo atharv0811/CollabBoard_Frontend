@@ -1,4 +1,6 @@
 import { CircleQuestionMark, Users } from "lucide-react";
+import { ConnectionStatus } from "@/features/collaboration/components/ConnectionStatus";
+import { useCollabStore } from "@/features/collaboration/store/collabStore";
 import { SaveStatusIndicator } from "@/features/boards/components/SaveStatusIndicator";
 import { Divider } from "@/components/common/Divider";
 import { IconButton } from "@/components/common/IconButton";
@@ -12,6 +14,8 @@ interface StatusBarProps {
 }
 
 export function StatusBar({ className }: StatusBarProps) {
+  const collaboratorCount = useCollabStore((state) => Object.keys(state.users).length);
+
   return (
     <div className={cn("pointer-events-none grid grid-cols-[1fr_auto_1fr] items-end gap-3", className)}>
       <div className="flex items-center gap-2 justify-self-start">
@@ -23,8 +27,12 @@ export function StatusBar({ className }: StatusBarProps) {
         <Divider orientation="vertical" className="h-4" />
         <span className="flex items-center gap-1.5">
           <Users aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
-          <span>3 collaborators</span>
+          <span>
+            {collaboratorCount} {collaboratorCount === 1 ? "collaborator" : "collaborators"}
+          </span>
         </span>
+        <Divider orientation="vertical" className="h-4" />
+        <ConnectionStatus />
       </div>
 
       <Tooltip label="Help" shortcut="?" side="top" className="pointer-events-auto justify-self-end">

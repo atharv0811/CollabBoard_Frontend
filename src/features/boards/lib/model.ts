@@ -4,11 +4,14 @@ import { DEFAULT_VIEWPORT, type Viewport } from "../../workspace/canvas/viewport
 export const DEFAULT_BOARD_NAME = "Untitled board";
 export const MAX_BOARD_NAME_LENGTH = 80;
 
+export type BoardMemberRole = "OWNER" | "EDITOR" | "VIEWER";
+
 export interface BoardMeta {
   id: string;
   name: string;
   createdAt: number;
   updatedAt: number;
+  role?: BoardMemberRole;
 }
 
 export interface BoardDocument {
