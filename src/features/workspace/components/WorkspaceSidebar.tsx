@@ -2,9 +2,9 @@ import { Logo } from "@/components/common/Logo";
 import { cn } from "@/lib/utils";
 import { useBoardsStore } from "@/features/boards/store/boardsStore";
 import { BoardsSection } from "@/features/boards/components/BoardsSection";
-import { mainActions } from "../data/menuItems";
+// import { mainActions } from "../data/menuItems";
 import { SidebarFooter } from "./SidebarFooter";
-import { SidebarSection } from "./SidebarSection";
+// import { SidebarSection } from "./SidebarSection";
 
 interface WorkspaceSidebarProps {
   className?: string;
@@ -14,11 +14,11 @@ export function WorkspaceSidebar({ className }: WorkspaceSidebarProps) {
   const boardName = useBoardsStore(
     (state) => state.boards.find((board) => board.id === state.activeBoardId)?.name ?? "",
   );
-  const openDialog = useBoardsStore((state) => state.openDialog);
+  // const openDialog = useBoardsStore((state) => state.openDialog);
 
-  const onAction = (id: string) => {
-    if (id === "new") openDialog({ kind: "create" });
-  };
+  // const onAction = (id: string) => {
+  //   if (id === "new") openDialog({ kind: "create" });
+  // };
 
   return (
     <nav
@@ -37,8 +37,8 @@ export function WorkspaceSidebar({ className }: WorkspaceSidebarProps) {
       </div>
 
       <div className="flex min-h-0 flex-1 scrollbar-thin flex-col gap-2 overflow-y-auto py-1.5">
-        <SidebarSection items={mainActions} onItemClick={onAction} />
-        <div className="mx-4 h-px bg-border" />
+        {/* <SidebarSection items={mainActions} onItemClick={onAction} />
+        <div className="mx-4 h-px bg-border" /> */}
         <BoardsSection />
       </div>
 
