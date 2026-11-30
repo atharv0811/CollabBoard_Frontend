@@ -15,12 +15,14 @@ import { PASSWORD_MIN_LENGTH } from "@/features/auth/schemas/authSchemas";
 import { getApiErrorMessage } from "@/lib/apiError";
 import { paths } from "@/lib/paths";
 import { useRegisterUserMutation } from "../hooks/mutations/registerUserMutation";
+import { useGoogleLoginMutation } from "../hooks/mutations/googleLoginMutation";
 
 const passwordHint = `Use at least ${PASSWORD_MIN_LENGTH} characters.`;
 
 export default function RegisterPage() {
   const navigate = useNavigate();
   const registerMutation = useRegisterUserMutation();
+  const googleLoginMutation = useGoogleLoginMutation();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
@@ -51,6 +53,20 @@ export default function RegisterPage() {
   } = form;
   const isRegistering = registerMutation.isPending;
 
+  const handleGoogleSignup = (idToken: string) => {
+    googleLoginMutation.mutate(idToken, {
+      onSuccess: ({ user }) => {
+        toast.success(`Welcome to CollabBoard, ${user.name}!`);
+        navigate(paths.workspace, { replace: true });
+      },
+      onError: (error) => {
+        toast.error(getApiErrorMessage(error, "Google sign-up failed. Please try again."), {
+          id: "google-signup-error",
+        });
+      },
+    });
+  };
+
   return (
     <AuthCard
       title="Create your account"
@@ -64,7 +80,11 @@ export default function RegisterPage() {
         </>
       }
     >
-      <SocialAuthButton label="Sign up with Google" />
+      <SocialAuthButton
+        label="Sign up with Google"
+        onSuccess={handleGoogleSignup}
+        onError={() => toast.error("Google Sign-In failed. Please try again.")}
+      />
 
       <Divider label="or sign up with email" className="my-6" />
 

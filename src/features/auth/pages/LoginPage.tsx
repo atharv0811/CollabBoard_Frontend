@@ -14,6 +14,7 @@ import { fieldAria } from "@/features/auth/lib/fieldAria";
 import { getApiErrorMessage } from "@/lib/apiError";
 import { paths } from "@/lib/paths";
 import { useLoginUserMutation } from "../hooks/mutations/loginUserMutation";
+import { useGoogleLoginMutation } from "../hooks/mutations/googleLoginMutation";
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -21,6 +22,7 @@ export default function LoginPage() {
   const redirectTo = location.state?.from ?? paths.workspace;
   const registeredEmail = location.state?.email ?? "";
   const loginMutation = useLoginUserMutation();
+  const googleLoginMutation = useGoogleLoginMutation();
   const [showPassword, setShowPassword] = useState(false);
 
   const { form, onSubmit } = useLoginForm((data) => {
@@ -47,6 +49,18 @@ export default function LoginPage() {
   } = form;
   const isLoggingIn = loginMutation.isPending;
 
+  const handleGoogleLogin = (idToken: string) => {
+    googleLoginMutation.mutate(idToken, {
+      onSuccess: ({ user }) => {
+        toast.success(`Welcome back, ${user.name}!`);
+        navigate(redirectTo, { replace: true });
+      },
+      onError: (error) => {
+        toast.error(getApiErrorMessage(error, "Google login failed. Please try again."), { id: "google-login-error" });
+      },
+    });
+  };
+
   return (
     <AuthCard
       title="Welcome back"
@@ -60,7 +74,11 @@ export default function LoginPage() {
         </>
       }
     >
-      <SocialAuthButton label="Continue with Google" />
+      <SocialAuthButton
+        label="Continue with Google"
+        onSuccess={handleGoogleLogin}
+        onError={() => toast.error("Google Sign-In failed. Please try again.")}
+      />
 
       <Divider label="or continue with email" className="my-6" />
 
